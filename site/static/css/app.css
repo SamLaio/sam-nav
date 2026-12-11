@@ -973,7 +973,19 @@ button,
 }
 
 .auth-form {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-form .form-actions,
+.captcha-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.captcha-row img {
+  border-radius: 6px;
 }
 
 .admin-layout {

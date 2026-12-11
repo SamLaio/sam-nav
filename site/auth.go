@@ -31,11 +31,15 @@ type authService struct {
 	secret              []byte
 	text                textFunc
 	loginNetworkLimiter networkLimiter
+	guard               loginGuard
 }
 
 type loginPayload struct {
 	Username string `form:"username"`
 	Password string `form:"password"`
+	ID       string `form:"captcha_id"`
+	Code     string `form:"captcha"`
+	Next     string `form:"next"`
 }
 
 func newAuthService(db *sql.DB, text textFunc) *authService {
@@ -53,31 +57,47 @@ func newAuthService(db *sql.DB, text textFunc) *authService {
 		secret:              []byte(secret),
 		text:                text,
 		loginNetworkLimiter: newNetworkLimiter(env("SAM_NAV_AUTH_ALLOWED_NETWORKS", "")),
+		guard:               newLoginGuard(env("SAM_NAV_AUTH_SYSLOG", "")),
 	}
 }
 
 func registerAuthRoutes(router *gin.Engine, auth *authService, renderLogin gin.HandlerFunc) {
+	showLogin := func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		id, code := auth.guard.issue(c.ClientIP())
+		c.Set("captchaID", id)
+		c.Set("captchaImage", captchaImage(code))
+		renderLogin(c)
+	}
 	router.GET("/admin/login", func(c *gin.Context) {
 		if !auth.allowLoginRequest(c) {
 			return
 		}
-		renderLogin(c)
+		showLogin(c)
 	})
 	router.POST("/admin/login", func(c *gin.Context) {
 		if !auth.allowLoginRequest(c) {
 			return
 		}
 		var payload loginPayload
-		if err := c.ShouldBind(&payload); err != nil {
-			renderLogin(c)
+		ip := c.ClientIP()
+		if err := c.ShouldBind(&payload); err != nil || !auth.guard.consume(ip, payload.ID, payload.Code) {
+			c.Set("loginError", auth.text("error_captcha"))
+			showLogin(c)
 			return
 		}
-		if !auth.verifyCredentials(c.Request.Context(), payload.Username, payload.Password) {
+		ok := auth.verifyCredentials(c.Request.Context(), payload.Username, payload.Password)
+		auth.guard.record(ip, ok)
+		if !ok {
 			c.Set("loginError", auth.text("error_login_failed"))
-			renderLogin(c)
+			showLogin(c)
 			return
 		}
 		auth.setSession(c, strings.TrimSpace(payload.Username))
+		if payload.Next == "home" {
+			c.Redirect(http.StatusSeeOther, "/")
+			return
+		}
 		c.Redirect(http.StatusSeeOther, "/admin")
 	})
 	router.POST("/admin/logout", func(c *gin.Context) {

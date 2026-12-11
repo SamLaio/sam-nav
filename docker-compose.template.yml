@@ -17,7 +17,7 @@ services:
       SAM_NAV_BASE_URL: http://127.0.0.1:8085
       # 若部署環境需要覆蓋其他預設值，可取消註解下方設定並調整。
       # SAM_NAV_SITE_TITLE: Sam Nav
-      # SAM_NAV_VERSION: v0.9.0
+      # SAM_NAV_VERSION: v0.10.0
       # SAM_NAV_BUILD_HASH: ""
       # SAM_NAV_DEFAULT_THEME: light
       # SAM_NAV_OPEN_IN_NEW_TAB: "1"
@@ -27,6 +27,12 @@ services:
       # SAM_NAV_AUTH_SECRET_KEY: ""
       # 限定可顯示後台登入頁的來源網域，空白代表不限制；可用單一 IP、CIDR 或 192.168.50.0~192.168.50.255。
       # SAM_NAV_AUTH_ALLOWED_NETWORKS: ""
+
+      # 選用：NAS 登入失敗日誌與可信代理。不送日誌時可省略整組。
+      # 若透過代理限制登入來源，仍須設定可信代理。Docker 閘道與 404 排查請見 README。
+      # SAM_NAV_AUTH_SYSLOG: "nas.example.com:514"
+      # SAM_NAV_TRUSTED_PROXIES: "192.168.50.61"
+
       # PUID: "1000"
       # PGID: "1000"
       # TZ: Asia/Taipei

@@ -22,8 +22,16 @@
           <span>{{ t "field_admin_password" }}</span>
           <input name="password" type="password" required autocomplete="current-password">
         </label>
+        <input type="hidden" name="captcha_id" value="{{ .CaptchaID }}">
+        <label for="captcha">{{ t "field_captcha" }}</label>
+        <div class="captcha-row">
+          <img width="150" height="52" src="{{ .CaptchaImage }}" alt="{{ t "field_captcha" }}">
+          <a class="button-link secondary-button" href="/admin/login">{{ t "refresh_captcha" }}</a>
+        </div>
+        <input id="captcha" name="captcha" inputmode="numeric" autocomplete="off" required pattern="[0-9]{5}" maxlength="5">
         <div class="form-actions">
           <button type="submit">{{ t "button_login" }}</button>
+          <button type="submit" name="next" value="home">{{ t "button_login_home" }}</button>
           <a class="button-link secondary-button" href="/">{{ t "nav_home" }}</a>
         </div>
       </form>

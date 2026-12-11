@@ -35,6 +35,8 @@ type pageData struct {
 }
 
 type loginData struct {
+	CaptchaID    string
+	CaptchaImage template.URL
 	Title        string
 	Version      string
 	BuildHash    string
@@ -57,7 +59,7 @@ func main() {
 
 	languageProvider := newLanguageProvider(env("SAM_NAV_LANG", defaultLanguageName))
 	text := languageProvider.text
-	appVersion := env("SAM_NAV_VERSION", "v0.9.0")
+	appVersion := env("SAM_NAV_VERSION", "v0.10.0")
 	appBuildHash := buildHash()
 
 	dataDir := env("SAM_NAV_DATA_DIR", "./data")
@@ -78,6 +80,15 @@ func main() {
 
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.Default()
+	var proxies []string
+	for _, addr := range strings.Split(env("SAM_NAV_TRUSTED_PROXIES", ""), ",") {
+		if addr = strings.TrimSpace(addr); addr != "" {
+			proxies = append(proxies, addr)
+		}
+	}
+	if err := router.SetTrustedProxies(proxies); err != nil {
+		log.Fatalf("反向代理位址設定錯誤：%v", err)
+	}
 
 	tmpl := template.Must(template.New("").Funcs(template.FuncMap{
 		"t":            text,
@@ -147,6 +158,8 @@ func main() {
 		languageProvider.useLanguage(settings.Language)
 		loginError, _ := c.Get("loginError")
 		c.HTML(http.StatusOK, "login.html", loginData{
+			CaptchaID:    c.GetString("captchaID"),
+			CaptchaImage: template.URL(c.GetString("captchaImage")),
 			Title:        settings.SiteTitle,
 			Version:      appVersion,
 			BuildHash:    appBuildHash,

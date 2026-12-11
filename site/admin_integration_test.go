@@ -27,6 +27,7 @@ func TestAdminRoutes(t *testing.T) {
 	}
 	router := gin.New()
 	auth := newAuthService(db, text)
+	auth.guard.syslog = ""
 	admin := router.Group("/api/admin", auth.requireAPI())
 	registerLinkRoutes(router, admin, db, text)
 	registerSettingsRoutes(router, admin, db, text, func(name string) string {
@@ -36,7 +37,7 @@ func TestAdminRoutes(t *testing.T) {
 		return normalizeLanguageName(name)
 	})
 	registerAuthRoutes(router, auth, func(c *gin.Context) {
-		c.String(http.StatusOK, "login")
+		c.String(http.StatusOK, "%s", c.GetString("captchaID"))
 	})
 
 	unauthorized := httptest.NewRecorder()
@@ -46,10 +47,14 @@ func TestAdminRoutes(t *testing.T) {
 	}
 
 	login := httptest.NewRecorder()
-	loginRequest := httptest.NewRequest(http.MethodPost, "/admin/login", strings.NewReader("username=admin&password=admin"))
+	page := httptest.NewRecorder()
+	router.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/admin/login", nil))
+	id := page.Body.String()
+	code := auth.guard.codes[id].code
+	loginRequest := httptest.NewRequest(http.MethodPost, "/admin/login", strings.NewReader("username=admin&password=admin&captcha_id="+id+"&captcha="+code+"&next=home"))
 	loginRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	router.ServeHTTP(login, loginRequest)
-	if login.Code != http.StatusSeeOther {
+	if login.Code != http.StatusSeeOther || login.Header().Get("Location") != "/" {
 		t.Fatalf("登入成功應 redirect，取得 %d", login.Code)
 	}
 	cookies := login.Result().Cookies()
