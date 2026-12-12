@@ -163,6 +163,10 @@ docker logs -f sam-nav
 
 程式 log 與 Gin access log 會輸出到 stdout/stderr，因此可直接由 Docker log 顯示。
 
+### Docker Hub 發布
+
+推送 `vX.Y.Z` 格式的 Git 標籤後，GitHub Actions 會建置映像並發布到 `f85122/sam-nav`，同時更新對應版本與 `latest` 標籤。手動執行「發布 Docker Hub 映像」工作流程時，會使用 `sha-<commit SHA>` 標籤供試跑。工作流程使用 GitHub Actions 的 `DOCKERHUB_TOKEN` 儲存庫密碼登入 Docker Hub。
+
 ## 匯入匯出
 
 後台「系統設定」提供獨立匯入匯出區塊：
